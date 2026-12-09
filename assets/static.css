@@ -1,0 +1,41 @@
+/* The original compiled CSS is retained as site.css; these rules replace React-only layout details. */
+body {height:auto;min-height:100vh;}
+main {padding-bottom:2rem;}
+.page-narrow {width:calc(100% - 32px);overflow-wrap:break-word;}
+.project-link {text-decoration:underline;text-underline-offset:3px;}
+.home-project:hover,.home-project:focus-visible {text-decoration:underline;text-underline-offset:5px;}
+.article-wrap {width:calc(100% - 32px);max-width:720px;margin:2rem auto 2.5rem;text-align:left;overflow-wrap:break-word;}
+.article-title {font-family:"Newsreader",Georgia,serif;font-size:2.25rem;line-height:1.15;font-weight:700;color:#111827;margin-bottom:2rem;}
+.article-copy {font-size:1.125rem;line-height:1.9;margin:2rem 0 1rem;color:#262626;}
+.article-copy p {margin:0 0 2rem;line-height:1.9;}
+.article-copy h2,.article-copy h3 {font-family:"Newsreader",Georgia,serif;font-weight:600;line-height:1.2;color:#111827;margin:3rem 0 1rem;font-size:1.875rem;}
+.article-copy h3 {font-size:1.5rem;margin-top:2rem;}
+.article-copy ul,.article-copy ol {padding-left:1.5rem;margin:1.5rem 0;list-style:disc;}
+.article-copy ol {list-style:decimal;}
+.article-copy li {font-size:1.05rem;line-height:1.9;margin:.65rem 0;}
+.article-copy a {text-decoration:underline;text-underline-offset:3px;}
+.article-copy img {display:block;max-width:100%;height:auto;margin:1.5rem auto;border-radius:.5rem;box-shadow:0 4px 6px #0002;}
+.article-copy code {font-family:"Roboto Mono",monospace;background:#f3f4f6;color:#dc2626;padding:.125rem .25rem;border-radius:.25rem;}
+.article-copy pre {background:#111827;color:#f9fafb;padding:1rem;border-radius:.5rem;overflow:auto;margin:1.5rem 0;}
+.article-copy pre code {color:inherit;background:transparent;padding:0;}
+.article-copy blockquote {border-left:4px solid #d1d5db;padding-left:1rem;font-style:italic;color:#374151;margin:1rem 0;}
+.article-copy table {display:block;overflow-x:auto;border-collapse:collapse;margin:1.5rem 0;}
+.article-copy td,.article-copy th {border:1px solid #9ca3af;padding:.5rem;}
+.article-copy iframe {max-width:100%;}
+.article-nav {display:flex;flex-wrap:wrap;gap:.75rem;margin-top:2rem;font-family:"Roboto Mono",monospace;}
+.post-nav {flex:1 1 0;min-width:0;white-space:nowrap;display:block;padding:.75rem .9rem;border:2px solid #d1d5db;border-radius:.5rem;background:#fff;color:#374151;text-align:center;font-weight:500;font-size:1rem;}
+.post-nav:hover {background:#f9fafb;border-color:#9ca3af;}
+.post-nav.disabled {background:#f3f4f6;color:#9ca3af;border:1px solid #e5e7eb;cursor:not-allowed;}
+.contact-button {display:inline-block;border:2px solid #4b5563;border-radius:2rem;padding:.5rem 1.5rem;margin-top:1rem;font-weight:500;}
+.contact-button:hover,.contact-button:focus-visible {border-color:#73c6c4;color:#73c6c4;background:#e5e7eb;}
+.contact-status {margin:1rem 0;color:#6b7280;font-size:.95rem;}
+.contact-form [hidden] {display:none;}
+.contact-embed {border:0;width:100%;height:760px;}
+.migration-note {margin:1rem 0;font-size:.95rem;color:#4b5563;}
+:focus-visible {outline:2px solid #398b89;outline-offset:3px;}
+.page-narrow div.font-mono.whitespace-pre-wrap {
+  white-space: normal;
+}
+@media(min-width:768px){.article-title{font-size:3rem}.article-copy h2{font-size:2.25rem}.article-copy h3{font-size:1.875rem}}
+@media(max-width:639px){.article-nav{flex-direction:column}.post-nav{flex:auto}.article-wrap{width:calc(100% - 32px)}}
+
