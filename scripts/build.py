@@ -11,6 +11,7 @@ from bs4 import BeautifulSoup
 ROOT = Path(__file__).resolve().parents[1]
 STORY = '/storied/building-web-3.14'
 SLUG = re.compile(r'[A-Za-z0-9][A-Za-z0-9._~\[\]-]*\Z')
+YEAR_SLUG = re.compile(r'in-[0-9]{4}\Z')
 E = lambda s: html.escape(str(s), quote=True)
 MD = mistune.create_markdown(escape=False, hard_wrap=True, plugins=['strikethrough','table','task_lists','url'])
 
@@ -43,7 +44,7 @@ def get_entries(root, kind):
         data=yaml.safe_load(m.group(1))
         if not isinstance(data,dict): raise ValueError(f'Invalid front matter: {path}')
         slug=data.get('slug',path.stem)
-        if not isinstance(slug,str) or not SLUG.fullmatch(slug) or slug in {'.','..','index.html'} or slug in seen or (kind=='posts' and slug=='test'):
+        if not isinstance(slug,str) or not SLUG.fullmatch(slug) or slug in {'.','..','index.html'} or slug in seen or (kind=='posts' and (slug=='test' or YEAR_SLUG.fullmatch(slug))):
             raise ValueError(f'Invalid, reserved or duplicate slug: {slug}')
         if path.stem != slug: raise ValueError(f'Filename must match slug: {path}')
         for k in ['title','order','created_date']:
@@ -54,6 +55,22 @@ def get_entries(root, kind):
     # Legacy Mongo schemas order using strings; padded strings retain the same ordering.
     out.sort(key=lambda x:(str(x['order']),x['slug']))
     return out
+
+def publication_year(entry):
+    try:
+        return f"{datetime.fromisoformat(str(entry['created_date']).replace('Z','+00:00')).year:04d}"
+    except ValueError as exc:
+        raise ValueError(f"Invalid publication date for {entry['slug']}: {entry['created_date']}") from exc
+
+def year_picker(years, selected=None):
+    choices=[('/penned/','All years',selected is None)]
+    choices.extend((f'/penned/in-{year}/',year,year==selected) for year in years)
+    options=''.join(f'<option value="{url}"'+(' selected' if active else '')+f'>{label}</option>' for url,label,active in choices)
+    links=' · '.join(f'<a href="{url}"'+(' aria-current="page"' if active else '')+f'>{label}</a>' for url,label,active in choices)
+    return ('<div class="blog-year-filter" data-blog-year-filter hidden>'
+            '<label for="blog-year">Year</label>'
+            f'<select id="blog-year">{options}</select></div>'
+            f'<nav class="blog-year-links" aria-label="Blog archive by year" data-blog-year-links>{links}</nav>')
 
 def date_label(value):
     try:
@@ -115,6 +132,9 @@ def build(root=ROOT,release=False):
     if not valid_url(origin) or urlsplit(origin).path: raise ValueError('site_origin must be HTTPS origin without a path')
     if not re.fullmatch(r'G-[A-Z0-9]+',config['ga_measurement_id']): raise ValueError('Invalid GA ID')
     posts=get_entries(root,'posts'); chapters=get_entries(root,'chapters'); expected=read_json(root/'content/archive-expected.json')
+    years={}
+    for post in posts: years.setdefault(publication_year(post),[]).append(post)
+    years=dict(sorted(years.items(),reverse=True))
     contact=config.get('contact_form_url','').strip(); embed=config.get('contact_embed_url','').strip()
     if contact and not form_url(contact): raise ValueError('Use a published Google Forms responder URL')
     if embed and (not form_url(embed) or urlsplit(embed).netloc!='docs.google.com' or 'embedded=true' not in urlsplit(embed).query): raise ValueError('Use a Google Forms embed URL with embedded=true')
@@ -154,12 +174,18 @@ def build(root=ROOT,release=False):
     def collection(entries,base,title,story=False):
         head='<h1>'+('Chapter List' if story else 'Post List')+'</h1>'
         if story: head+="<p class=\"mb-4\">Pilot's editing is underway. First chapters will be added here soon. Stay tuned!</p>"
+        if not story: head+=year_picker(years)
         ordered=entries if story else list(reversed(entries))
         if not story and missing and not release: head+=f'<p class="migration-note">Migration preview: {len(missing)} existing posts still need to be imported from the old backend.</p>'
         if story and not entries and not release: head+='<p class="migration-note">No chapters imported yet. Verify the legacy story collection before launch.</p>'
         head+='<ul class="list-disc list-inside">'+''.join(f'<li><a href="{base}/{E(x["slug"])}/">{E(x["title"])}</a></li>' for x in ordered)+'</ul>'
         if not story and missing and not release: head+='<h2 class="mt-8">Existing titles awaiting import</h2><ul class="list-disc list-inside">'+''.join('<li>'+E(t)+'</li>' for t in missing)+'</ul>'
         write(base+'/',title,narrow(head))
+        if not story:
+            for year,group in years.items():
+                archive='<h1>Post List</h1>'+year_picker(years,year)
+                archive+='<ul class="list-disc list-inside">'+''.join(f'<li><a href="{base}/{E(x["slug"])}/">{E(x["title"])}</a></li>' for x in reversed(group))+'</ul>'
+                write(f'{base}/in-{year}/',f'Blog in {year}',narrow(archive),f'Posts published in {year} by Kathy Li.')
         for i,x in enumerate(entries):
             prev=entries[i-1] if i else None; nxt=entries[i+1] if i+1<len(entries) else None
             nav=[]

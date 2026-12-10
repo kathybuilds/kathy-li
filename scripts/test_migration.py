@@ -59,4 +59,43 @@ class MigrationTests(unittest.TestCase):
             self.assertTrue(contact.select_one('template iframe[hidden][loading="eager"]'))
             self.assertEqual(contact.select_one('.contact-button').get_text(),'Open contact form in a new page')
 
+    def test_year_archives(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/'site';shutil.copytree(build.ROOT,root,ignore=shutil.ignore_patterns('dist','__pycache__','.git','.venv'))
+            for existing in (root/'content/posts').glob('*.md'): existing.unlink()
+            (root/'content/archive-expected.json').write_text('[]')
+            cfg=json.loads((root/'site.json').read_text());cfg.update(archive_reviewed=True,contact_form_url='https://docs.google.com/forms/d/e/TEST/viewform',contact_embed_url='');(root/'site.json').write_text(json.dumps(cfg))
+            def post(slug,date,order,updated=None):
+                meta=dict(title=slug,slug=slug,order=order,created_date=date)
+                if updated: meta['updated_date']=updated
+                (root/'content/posts'/f'{slug}.md').write_text('---\n'+json.dumps(meta)+'\n---\n\nTest content.\n')
+            post('old','2025-12-31','1','2027-01-01')
+            post('recent','2026-01-01','2')
+            post('latest','2026-12-31','3')
+            build.build(root,release=True)
+            dest=root/'dist'
+            def page(path): return BeautifulSoup((dest/path/'index.html').read_text(),'html.parser')
+            def choices(doc): return [x['value'] for x in doc.select('#blog-year option')]
+            def posts(doc): return [x['href'] for x in doc.select('main ul li a')]
+            all_posts=page('penned')
+            self.assertEqual(choices(all_posts),['/penned/','/penned/in-2026/','/penned/in-2025/'])
+            self.assertEqual(posts(all_posts),['/penned/latest/','/penned/recent/','/penned/old/'])
+            self.assertEqual(all_posts.select_one('#blog-year option[selected]')['value'],'/penned/')
+            archive=page('penned/in-2025')
+            self.assertEqual(posts(archive),['/penned/old/'])
+            self.assertEqual(archive.select_one('#blog-year option[selected]')['value'],'/penned/in-2025/')
+            self.assertEqual(archive.select_one('link[rel="canonical"]')['href'],'https://kathy.li/penned/in-2025/')
+            self.assertEqual(posts(page('penned/in-2026')),['/penned/latest/','/penned/recent/'])
+            self.assertFalse((dest/'penned/in-2027').exists())
+            self.assertTrue(archive.select_one('[data-blog-year-links] a[aria-current="page"]'))
+            self.assertIsNone(page('penned/old').select_one('#blog-year'))
+            self.assertTrue(page('penned/old').select_one('[data-nav][href="/penned/recent/"]'))
+            post('future','2027-01-01','4')
+            build.build(root,release=True)
+            self.assertEqual(choices(page('penned')),['/penned/','/penned/in-2027/','/penned/in-2026/','/penned/in-2025/'])
+            self.assertEqual(posts(page('penned/in-2027')),['/penned/future/'])
+            self.assertIn('https://kathy.li/penned/in-2027/',(dest/'sitemap.xml').read_text())
+            post('in-2028','2027-01-02','5')
+            with self.assertRaisesRegex(ValueError,'reserved'): build.build(root,release=True)
+
 if __name__=='__main__':unittest.main()

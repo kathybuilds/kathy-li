@@ -19,6 +19,15 @@
     }, {once:true});
     template.replaceWith(frame);
   });
+  // Year archives are ordinary static pages; links remain available without JavaScript.
+  document.querySelectorAll('[data-blog-year-filter]').forEach(container => {
+    const select = container.querySelector('select');
+    if (!select) return;
+    select.addEventListener('change', () => window.location.assign(select.value));
+    container.hidden = false;
+    const fallback = container.parentElement.querySelector('[data-blog-year-links]');
+    if (fallback) fallback.hidden = true;
+  });
   const isGaEnabled = () => typeof window.gtag === 'function';
   const sendPageView = (path, title) => {
     if (!isGaEnabled()) return;

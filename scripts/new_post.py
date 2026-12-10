@@ -2,9 +2,9 @@
 import argparse,json,re
 from datetime import datetime,timezone
 from pathlib import Path
-from build import get_entries,ROOT,SLUG
+from build import get_entries,ROOT,SLUG,YEAR_SLUG
 p=argparse.ArgumentParser();p.add_argument('slug');p.add_argument('title');p.add_argument('--date',default=datetime.now(timezone.utc).date().isoformat());a=p.parse_args()
-if not SLUG.fullmatch(a.slug) or a.slug in {'test','index.html'}:p.error('Use a URL-safe slug other than test or index.html.')
+if not SLUG.fullmatch(a.slug) or a.slug in {'test','index.html'} or YEAR_SLUG.fullmatch(a.slug):p.error('Use a URL-safe slug other than test, index.html or in-YYYY (reserved for year archives).')
 path=ROOT/'content/posts'/f'{a.slug}.md'
 if path.exists():p.error('Post already exists.')
 entries=get_entries(ROOT,'posts')

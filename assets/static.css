@@ -39,3 +39,10 @@ main {padding-bottom:2rem;}
 @media(min-width:768px){.article-title{font-size:3rem}.article-copy h2{font-size:2.25rem}.article-copy h3{font-size:1.875rem}}
 @media(max-width:639px){.article-nav{flex-direction:column}.post-nav{flex:auto}.article-wrap{width:calc(100% - 32px)}}
 
+
+.blog-year-filter {display:flex;align-items:center;gap:.75rem;margin:1rem 0 1.5rem;color:#4b5563;}
+.blog-year-filter select {font:inherit;color:inherit;background:transparent;border:1px solid #9ca3af;border-radius:.5rem;padding:.45rem .75rem;min-width:9rem;cursor:pointer;}
+.blog-year-filter select:hover {border-color:#398b89;}
+.blog-year-links {margin:1rem 0 1.5rem;color:#4b5563;}
+.blog-year-links a {text-decoration:underline;text-underline-offset:3px;}
+.blog-year-filter[hidden],.blog-year-links[hidden] {display:none;}
